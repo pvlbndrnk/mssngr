@@ -1,4 +1,4 @@
-package com.pvlbndrnk.chat.di
+package com.pvlbndrnk.chat.core.network
 
 import io.ktor.client.plugins.logging.Logger
 
