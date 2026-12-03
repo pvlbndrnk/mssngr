@@ -11,7 +11,6 @@ import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.post
@@ -24,20 +23,22 @@ import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
 
-fun createHttpClient(baseUrl: String, sessionManager: SessionManager): HttpClient =
-    HttpClient {
-        defaultRequest { url(baseUrl) }
-        installLogging()
-        installBearerAuth(baseUrl, sessionManager)
+fun createHttpClient(
+    config: NetworkConfig,
+    sessionManager: SessionManager,
+): HttpClient =
+    HttpClient(config.engine) {
+        defaultRequest { url(config.baseUrl) }
+        installLogging(config.loggingConfig)
+        installBearerAuth(config.baseUrl, sessionManager)
         installWebSockets()
         installContentNegotiation()
     }
 
-
-private fun HttpClientConfig<*>.installLogging() {
+private fun HttpClientConfig<*>.installLogging(loggingConfig: NetworkConfig.LoggingConfig) {
     install(Logging) {
-        logger = httpLogger
-        level = LogLevel.ALL
+        logger = loggingConfig.logger
+        level = loggingConfig.logLevel
         sanitizeHeader { header ->
             header.equals(HttpHeaders.Authorization, ignoreCase = true)
         }

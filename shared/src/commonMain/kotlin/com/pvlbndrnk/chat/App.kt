@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pvlbndrnk.chat.auth.presentation.AuthScreen
+import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.di.appModule
 import com.pvlbndrnk.chat.presentation.chat.ChatScreen
 import com.pvlbndrnk.chat.session.SessionState
@@ -27,12 +28,12 @@ import org.koin.dsl.KoinConfiguration
 @Composable
 fun App(
     additionalModules: List<Module> = emptyList(),
-    serverBaseUrl: String = "https://pvlbndrnk.duckdns.org/",
+    networkConfig: NetworkConfig,
 ) {
     KoinApplication(
         configuration = KoinConfiguration(
             config = {
-                modules(appModule(serverBaseUrl))
+                modules(appModule(networkConfig))
                 modules(additionalModules)
             }
         )

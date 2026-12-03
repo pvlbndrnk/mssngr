@@ -2,6 +2,7 @@ package com.pvlbndrnk.chat.di
 
 import com.pvlbndrnk.chat.AppViewModel
 import com.pvlbndrnk.chat.auth.di.authModule
+import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.core.network.di.networkModule
 import com.pvlbndrnk.chat.data.remote.ChatSocketService
 import com.pvlbndrnk.chat.data.remote.ChatSocketServiceImpl
@@ -12,17 +13,18 @@ import com.pvlbndrnk.chat.session.di.sessionModule
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-fun appModule(baseUrl: String) = module {
+fun appModule(networkConfig: NetworkConfig) = module {
 
     includes(authModule)
     includes(sessionModule)
-    includes(networkModule(baseUrl))
+    includes(networkModule(networkConfig))
 
     single<MessageService> {
         MessageServiceImpl(get())
     }
 
     single<ChatSocketService> {
+        val baseUrl = networkConfig.baseUrl
         val webSocketBaseUrl = when {
             baseUrl.startsWith("https://") -> baseUrl.replaceFirst("https://", "wss://")
             baseUrl.startsWith("http://") -> baseUrl.replaceFirst("http://", "ws://")

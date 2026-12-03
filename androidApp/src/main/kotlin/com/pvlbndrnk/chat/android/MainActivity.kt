@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.pvlbndrnk.chat.App
+import com.pvlbndrnk.chat.core.network.networkConfig
 import com.pvlbndrnk.chat.session.di.androidSessionModule
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +14,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(
                 additionalModules = listOf(androidSessionModule(applicationContext)),
-                serverBaseUrl = serverBaseUrl,
+                networkConfig = networkConfig(serverBaseUrl),
             )
         }
     }
