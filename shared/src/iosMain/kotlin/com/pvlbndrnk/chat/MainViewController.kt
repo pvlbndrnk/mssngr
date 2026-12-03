@@ -7,6 +7,9 @@ import com.pvlbndrnk.chat.session.di.iosSessionModule
 fun MainViewController() = ComposeUIViewController {
     App(
         additionalModules = listOf(iosSessionModule),
-        networkConfig = networkConfig("https://pvlbndrnk.duckdns.org/")
+        networkConfig = networkConfig(
+            baseUrl = "https://pvlbndrnk.duckdns.org/",
+            isDebug = false,
+        )
     )
 }

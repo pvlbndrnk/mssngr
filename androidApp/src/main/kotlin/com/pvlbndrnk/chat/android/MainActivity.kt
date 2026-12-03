@@ -14,7 +14,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(
                 additionalModules = listOf(androidSessionModule(applicationContext)),
-                networkConfig = networkConfig(serverBaseUrl),
+                networkConfig = networkConfig(
+                    baseUrl = serverBaseUrl,
+                    isDebug = BuildConfig.DEBUG,
+                ),
             )
         }
     }

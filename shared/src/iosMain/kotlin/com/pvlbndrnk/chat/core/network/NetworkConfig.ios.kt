@@ -1,15 +1,14 @@
 package com.pvlbndrnk.chat.core.network
 
 import io.ktor.client.engine.darwin.Darwin
-import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.SIMPLE
 
-fun networkConfig(baseUrl: String) = NetworkConfig(
+fun networkConfig(baseUrl: String, isDebug: Boolean) = NetworkConfig(
     baseUrl = baseUrl,
     engine = Darwin,
-    loggingConfig = NetworkConfig.LoggingConfig(
+    loggingConfig = NetworkConfig.LoggingConfig.create(
         logger = Logger.SIMPLE,
-        logLevel = LogLevel.ALL,
+        isDebug = isDebug,
     ),
 )

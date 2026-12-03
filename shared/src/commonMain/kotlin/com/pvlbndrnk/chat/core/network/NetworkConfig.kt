@@ -9,8 +9,15 @@ data class NetworkConfig(
     val engine: HttpClientEngineFactory<*>,
     val loggingConfig: LoggingConfig,
 ) {
-    data class LoggingConfig(
+    class LoggingConfig private constructor(
         val logger: Logger,
         val logLevel: LogLevel,
-    )
+    ) {
+        companion object {
+            fun create(logger: Logger, isDebug: Boolean) = LoggingConfig(
+                logger = logger,
+                logLevel = if (isDebug) LogLevel.HEADERS else LogLevel.NONE,
+            )
+        }
+    }
 }
