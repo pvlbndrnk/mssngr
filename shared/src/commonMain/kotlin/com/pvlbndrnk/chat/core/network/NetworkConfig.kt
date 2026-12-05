@@ -3,9 +3,10 @@ package com.pvlbndrnk.chat.core.network
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
+import io.ktor.http.Url
 
 data class NetworkConfig(
-    val baseUrl: String,
+    val baseUrl: Url,
     val engine: HttpClientEngineFactory<*>,
     val loggingConfig: LoggingConfig,
 ) {

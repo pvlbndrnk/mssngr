@@ -24,13 +24,7 @@ fun appModule(networkConfig: NetworkConfig) = module {
     }
 
     single<ChatSocketService> {
-        val baseUrl = networkConfig.baseUrl
-        val webSocketBaseUrl = when {
-            baseUrl.startsWith("https://") -> baseUrl.replaceFirst("https://", "wss://")
-            baseUrl.startsWith("http://") -> baseUrl.replaceFirst("http://", "ws://")
-            else -> error("Unsupported server URL: $baseUrl")
-        }
-        ChatSocketServiceImpl(get(), webSocketBaseUrl.trimEnd('/') + "/chat-socket")
+        ChatSocketServiceImpl(get(), networkConfig.baseUrl)
     }
 
     viewModel { AppViewModel(get(), get()) }

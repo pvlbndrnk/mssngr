@@ -5,6 +5,11 @@ import com.pvlbndrnk.chat.domain.model.Message
 import com.pvlbndrnk.chat.util.Resource
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.appendPathSegments
+import io.ktor.http.isSecure
 import io.ktor.http.takeFrom
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketSession
@@ -20,10 +25,11 @@ import kotlinx.serialization.json.Json
 
 class ChatSocketServiceImpl(
     private val client: HttpClient,
-    private val webSocketUrl: String,
+    baseUrl: Url,
 ) : ChatSocketService {
 
     private var socket: WebSocketSession? = null
+    private val webSocketUrl = chatSocketUrl(baseUrl)
 
     override suspend fun initSession(): Resource<Unit> = try {
         socket = client.webSocketSession {
@@ -66,3 +72,9 @@ class ChatSocketServiceImpl(
         }
     }
 }
+
+internal fun chatSocketUrl(baseUrl: Url): Url =
+    URLBuilder(baseUrl).apply {
+        protocol = if (protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
+        appendPathSegments("chat-socket")
+    }.build()

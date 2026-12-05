@@ -21,6 +21,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.encodedPath
+import io.ktor.http.takeFrom
 import io.ktor.serialization.kotlinx.json.json
 
 fun createHttpClient(
@@ -28,7 +29,7 @@ fun createHttpClient(
     sessionManager: SessionManager,
 ): HttpClient =
     HttpClient(config.engine) {
-        defaultRequest { url(config.baseUrl) }
+        defaultRequest { url { takeFrom(config.baseUrl) } }
         installLogging(config.loggingConfig)
         installBearerAuth(config.baseUrl, sessionManager)
         installWebSockets()
@@ -46,10 +47,9 @@ private fun HttpClientConfig<*>.installLogging(loggingConfig: NetworkConfig.Logg
 }
 
 private fun HttpClientConfig<*>.installBearerAuth(
-    baseUrl: String,
+    baseUrl: Url,
     sessionManager: SessionManager
 ) {
-    val host = Url(baseUrl).host
     install(Auth) {
         bearer {
             cacheTokens = false
@@ -61,7 +61,7 @@ private fun HttpClientConfig<*>.installBearerAuth(
                 BearerTokens(accessToken, refreshToken)
             }
             sendWithoutRequest { request ->
-                request.url.host == host &&
+                request.url.host == baseUrl.host &&
                         request.url.encodedPath in setOf("/messages", "/chat-socket")
             }
             refreshTokens {
