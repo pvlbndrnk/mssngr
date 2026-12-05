@@ -12,6 +12,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1376176430C3F5DB00BE3B0B /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		1376176730C3F5DB00BE3B0B /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		A00000000000000000000003 /* MssngrApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MssngrApp.swift; sourceTree = "<group>"; };
 		A00000000000000000000004 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A00000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -19,9 +21,19 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		1376176830C3F5DB00BE3B0B /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				1376176430C3F5DB00BE3B0B /* Debug.xcconfig */,
+				1376176730C3F5DB00BE3B0B /* Release.xcconfig */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
 		A00000000000000000000007 = {
 			isa = PBXGroup;
 			children = (
+				1376176830C3F5DB00BE3B0B /* Configuration */,
 				A00000000000000000000008 /* iosApp */,
 				A00000000000000000000009 /* Products */,
 			);
@@ -129,6 +141,7 @@
 /* Begin XCBuildConfiguration section */
 		A00000000000000000000010 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1376176430C3F5DB00BE3B0B /* Debug.xcconfig */;
 			buildSettings = {
 				ARCHS = arm64;
 				CODE_SIGN_STYLE = Automatic;
@@ -160,6 +173,7 @@
 		};
 		A00000000000000000000011 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1376176730C3F5DB00BE3B0B /* Release.xcconfig */;
 			buildSettings = {
 				ARCHS = arm64;
 				CODE_SIGN_STYLE = Automatic;

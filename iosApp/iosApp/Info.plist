@@ -14,5 +14,11 @@
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
+    <key>ServerBaseUrl</key><string>$(SERVER_BASE_URL)</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Connects to a development server on your local network.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
 </dict>
 </plist>

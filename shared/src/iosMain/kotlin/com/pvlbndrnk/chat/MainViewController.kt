@@ -4,12 +4,9 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.pvlbndrnk.chat.core.network.networkConfig
 import com.pvlbndrnk.chat.session.di.iosSessionModule
 
-fun MainViewController() = ComposeUIViewController {
+fun MainViewController(baseUrl: String, isDebug: Boolean) = ComposeUIViewController {
     App(
         additionalModules = listOf(iosSessionModule),
-        networkConfig = networkConfig(
-            baseUrl = "https://pvlbndrnk.duckdns.org/",
-            isDebug = false,
-        )
+        networkConfig = networkConfig(baseUrl = baseUrl, isDebug = isDebug),
     )
 }

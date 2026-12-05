@@ -7,6 +7,7 @@ out/
 # Local machine configuration
 local.properties
 androidApp/build.properties
+iosApp/Configuration/Local.xcconfig
 .env
 .env.*
 !.env.example
