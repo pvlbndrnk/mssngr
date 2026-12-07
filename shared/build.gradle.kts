@@ -11,6 +11,7 @@ kotlin {
         namespace = "com.pvlbndrnk.chat.shared"
         compileSdk = 37
         minSdk = 24
+        withHostTest {}
     }
 
     iosArm64()
@@ -52,6 +53,11 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(ktorLibs.client.darwin)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(ktorLibs.client.mock)
         }
     }
 }
