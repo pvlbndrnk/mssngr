@@ -16,11 +16,11 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.DEFAULT_PORT
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.contentType
-import io.ktor.http.encodedPath
 import io.ktor.http.takeFrom
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -62,8 +62,9 @@ private fun HttpClientConfig<*>.installBearerAuth(
                 BearerTokens(accessToken, refreshToken)
             }
             sendWithoutRequest { request ->
-                request.url.host == baseUrl.host &&
-                        request.url.encodedPath in setOf("/messages", "/chat-socket")
+                val port = request.url.port.takeUnless { it == DEFAULT_PORT }
+                    ?: request.url.protocol.defaultPort
+                request.url.host == baseUrl.host && port == baseUrl.port
             }
             refreshTokens {
                 val refreshToken = sessionManager.readRefreshToken()
