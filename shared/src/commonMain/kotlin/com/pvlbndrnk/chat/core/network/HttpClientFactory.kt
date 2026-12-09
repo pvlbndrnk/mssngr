@@ -23,6 +23,7 @@ import io.ktor.http.contentType
 import io.ktor.http.encodedPath
 import io.ktor.http.takeFrom
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 
 fun createHttpClient(
     config: NetworkConfig,
@@ -95,5 +96,8 @@ private fun HttpClientConfig<*>.installBearerAuth(
 private fun HttpClientConfig<*>.installWebSockets() = install(WebSockets)
 
 private fun HttpClientConfig<*>.installContentNegotiation() = install(ContentNegotiation) {
-    json()
+    json(Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    })
 }
