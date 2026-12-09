@@ -1,5 +1,7 @@
 package com.pvlbndrnk.chat.auth.data.remote
 
+import com.pvlbndrnk.chat.auth.data.remote.model.LoginRequestDto
+import com.pvlbndrnk.chat.auth.data.remote.model.LoginResponseDto
 import com.pvlbndrnk.chat.auth.data.remote.model.UserRequestDto
 import com.pvlbndrnk.chat.auth.data.remote.model.UserResponseDto
 import com.pvlbndrnk.chat.auth.domain.error.AuthException
@@ -23,7 +25,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +106,126 @@ class AuthApiImplTest {
         }
     }
 
+    @Test
+    fun login_201_returnsTokensAndUser() = runTest {
+        val client = createClient { respondJson(LOGIN_JSON, HttpStatusCode.Created) }
+
+        val result = AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+
+        assertEquals(
+            LoginResponseDto(
+                user = UserResponseDto(id = "42", username = "alice"),
+                accessToken = "access",
+                refreshToken = "refresh",
+                accessTokenExpiresInSeconds = 900,
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun login_401_throwsInvalidCredentials() = runTest {
+        val client = createClient { respondError(HttpStatusCode.Unauthorized) }
+
+        assertFailsWith<AuthException.InvalidCredentials> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "wrong"))
+        }
+    }
+
+    @Test
+    fun login_unexpectedStatus_throws() = runTest {
+        val client = createClient { respondError(HttpStatusCode.InternalServerError) }
+
+        assertFailsWith<IllegalStateException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_sendsJsonPostToAuthLogin() = runTest {
+        val client = createClient { respondJson(LOGIN_JSON, HttpStatusCode.Created) }
+
+        AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+
+        client.requests.single().assertJsonPost(
+            path = "/auth/login",
+            body = """{"username":"alice","password":"secret"}""",
+        )
+    }
+
+    @Test
+    fun login_200_throws() = runTest {
+        val client = createClient { respondJson(LOGIN_JSON, HttpStatusCode.OK) }
+
+        assertFailsWith<IllegalStateException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_409_isNotMappedToDomainError() = runTest {
+        val client = createClient { respondError(HttpStatusCode.Conflict) }
+
+        assertFailsWith<IllegalStateException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_201WithMissingField_throwsJsonConvertException() = runTest {
+        val client = createClient {
+            respondJson("""{"user":$USER_JSON,"accessToken":"access"}""", HttpStatusCode.Created)
+        }
+
+        assertFailsWith<JsonConvertException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_201WithNonJsonBody_throwsJsonConvertException() = runTest {
+        val client = createClient { respondJson("<html>oops</html>", HttpStatusCode.Created) }
+
+        assertFailsWith<JsonConvertException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_networkFailure_propagatesIOException() = runTest {
+        val client = createClient { throw IOException("connection reset") }
+
+        assertFailsWith<IOException> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+        }
+    }
+
+    @Test
+    fun login_401_isSentExactlyOnce() = runTest {
+        val client = createClient { respondError(HttpStatusCode.Unauthorized) }
+
+        assertFailsWith<AuthException.InvalidCredentials> {
+            AuthApiImpl(client).login(LoginRequestDto("alice", "wrong"))
+        }
+
+        assertEquals(1, client.requests.size, "requests sent")
+    }
+
+    @Test
+    fun login_ignoresUnknownFieldsInResponse() = runTest {
+        val client = createClient {
+            respondJson(
+                """{"user":{"id":"42","username":"alice","avatarUrl":null},"accessToken":"access",""" +
+                        """"refreshToken":"refresh","accessTokenExpiresInSeconds":900,"tokenType":"Bearer"}""",
+                HttpStatusCode.Created,
+            )
+        }
+
+        val result = AuthApiImpl(client).login(LoginRequestDto("alice", "secret"))
+
+        assertEquals("access", result.accessToken)
+    }
+
     private fun MockRequestHandleScope.respondJson(json: String, status: HttpStatusCode) =
         respond(json, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
 
@@ -115,5 +239,7 @@ class AuthApiImplTest {
 
     private companion object {
         const val USER_JSON = """{"id":"42","username":"alice"}"""
+        const val LOGIN_JSON =
+            """{"user":$USER_JSON,"accessToken":"access","refreshToken":"refresh","accessTokenExpiresInSeconds":900}"""
     }
 }
