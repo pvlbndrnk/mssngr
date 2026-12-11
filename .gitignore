@@ -11,6 +11,7 @@ iosApp/Configuration/Local.xcconfig
 .env
 .env.*
 !.env.example
+compose.override.yaml
 
 # IDE files
 .idea/
