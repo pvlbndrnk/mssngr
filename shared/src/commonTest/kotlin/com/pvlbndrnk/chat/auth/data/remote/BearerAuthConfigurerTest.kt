@@ -1,5 +1,7 @@
-package com.pvlbndrnk.chat.core.network
+package com.pvlbndrnk.chat.auth.data.remote
 
+import com.pvlbndrnk.chat.core.network.NetworkConfig
+import com.pvlbndrnk.chat.core.network.createHttpClient
 import com.pvlbndrnk.chat.data.remote.ChatSocketServiceImpl
 import com.pvlbndrnk.chat.session.FakeSessionManager
 import com.pvlbndrnk.chat.session.SessionManager
@@ -24,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class HttpClientAuthTest {
+class BearerAuthConfigurerTest {
 
     private val sessionManager = FakeSessionManager(accessToken = "access", refreshToken = "refresh")
 
@@ -41,7 +43,7 @@ class HttpClientAuthTest {
             engine = MockEngine.config { addHandler(handler) },
             loggingConfig = NetworkConfig.LoggingConfig.create(Logger.EMPTY, isDebug = false),
         ),
-        session,
+        listOf(BearerAuthConfigurer(baseUrl, session)),
     )
 
     private val HttpClient.requests: List<HttpRequestData>

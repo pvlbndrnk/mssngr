@@ -46,7 +46,7 @@ class AuthApiImplTest {
             engine = MockEngine.config { addHandler(handler) },
             loggingConfig = NetworkConfig.LoggingConfig.create(Logger.EMPTY, isDebug = false),
         ),
-        sessionManager,
+        listOf(BearerAuthConfigurer(Url("https://test/"), sessionManager)),
     )
 
     private val HttpClient.requests: List<HttpRequestData>

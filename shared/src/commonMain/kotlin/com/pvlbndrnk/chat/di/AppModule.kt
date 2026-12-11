@@ -1,6 +1,7 @@
 package com.pvlbndrnk.chat.di
 
 import com.pvlbndrnk.chat.AppViewModel
+import com.pvlbndrnk.chat.auth.data.remote.BearerAuthConfigurer
 import com.pvlbndrnk.chat.auth.di.authModule
 import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.core.network.di.networkModule
@@ -17,7 +18,11 @@ fun appModule(networkConfig: NetworkConfig) = module {
 
     includes(authModule)
     includes(sessionModule)
-    includes(networkModule(networkConfig))
+    includes(
+        networkModule(networkConfig) {
+            listOf(BearerAuthConfigurer(networkConfig.baseUrl, get()))
+        }
+    )
 
     single<MessageService> {
         MessageServiceImpl(get())
