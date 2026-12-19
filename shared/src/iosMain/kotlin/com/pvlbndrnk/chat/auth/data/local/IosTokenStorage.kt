@@ -2,9 +2,8 @@
     ExperimentalForeignApi::class,
 )
 
-package com.pvlbndrnk.chat.session.data.local
+package com.pvlbndrnk.chat.auth.data.local
 
-import com.pvlbndrnk.chat.session.data.local.SessionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,9 +45,9 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
-class IosSessionStore(
+class IosTokenStorage(
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.Default,
-) : SessionStore {
+) : TokenStorage {
 
     private companion object {
         const val SERVICE = "com.pvlbndrnk.chat"

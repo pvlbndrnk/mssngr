@@ -1,11 +1,10 @@
-package com.pvlbndrnk.chat.session.data.local
+package com.pvlbndrnk.chat.auth.data.local
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
-import com.pvlbndrnk.chat.session.data.local.SessionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,10 +15,10 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class AndroidSessionStore(
+class AndroidTokenStorage(
     context: Context,
     private val coroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : SessionStore {
+) : TokenStorage {
 
     private companion object {
         const val ENCRYPTED_TOKEN_KEY = "encrypted_refresh_token"

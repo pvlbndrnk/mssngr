@@ -1,6 +1,6 @@
-package com.pvlbndrnk.chat.session.data.local
+package com.pvlbndrnk.chat.auth.data.local
 
-interface SessionStore {
+interface TokenStorage {
     suspend fun read(): String?
     suspend fun write(token: String)
     suspend fun clear()

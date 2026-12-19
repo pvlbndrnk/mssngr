@@ -1,13 +1,13 @@
 package com.pvlbndrnk.chat.session
 
 import com.pvlbndrnk.chat.core.user.model.User
-import com.pvlbndrnk.chat.session.data.local.SessionStore
+import com.pvlbndrnk.chat.auth.data.local.TokenStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class SessionManagerImpl(
-    private val sessionStore: SessionStore,
+    private val tokenStorage: TokenStorage,
 ) : SessionManager {
 
     private val _accessToken = MutableStateFlow<String?>(null)
@@ -17,16 +17,16 @@ class SessionManagerImpl(
     override val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
 
     override suspend fun startSession(user: User, accessToken: String, refreshToken: String) {
-        sessionStore.write(refreshToken)
+        tokenStorage.write(refreshToken)
         setAccessToken(user, accessToken)
     }
 
     override suspend fun clearSession() {
-        sessionStore.clear()
+        tokenStorage.clear()
         markUnauthenticated()
     }
 
-    override suspend fun readRefreshToken(): String? = sessionStore.read()
+    override suspend fun readRefreshToken(): String? = tokenStorage.read()
 
     override fun setAccessToken(user: User, accessToken: String) {
         _accessToken.value = accessToken
