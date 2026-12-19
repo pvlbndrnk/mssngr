@@ -9,7 +9,6 @@ import com.pvlbndrnk.chat.auth.data.remote.model.UserResponseDto
 import com.pvlbndrnk.chat.auth.domain.error.AuthException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.auth.AuthCircuitBreaker
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -19,7 +18,6 @@ import io.ktor.http.contentType
 class AuthApiImpl(private val httpClient: HttpClient): AuthApi {
     override suspend fun register(request: UserRequestDto): UserResponseDto {
         val response = httpClient.post("auth/register") {
-            attributes.put(AuthCircuitBreaker, Unit)
             contentType(ContentType.Application.Json)
             setBody(request)
         }
@@ -32,7 +30,6 @@ class AuthApiImpl(private val httpClient: HttpClient): AuthApi {
 
     override suspend fun login(request: LoginRequestDto): LoginResponseDto {
         val response = httpClient.post("auth/login") {
-            attributes.put(AuthCircuitBreaker, Unit)
             contentType(ContentType.Application.Json)
             setBody(request)
         }
@@ -45,7 +42,6 @@ class AuthApiImpl(private val httpClient: HttpClient): AuthApi {
 
     override suspend fun refreshAccessToken(request: TokenRequestDto): TokenResponseDto {
         val response = httpClient.post("auth/refresh") {
-            attributes.put(AuthCircuitBreaker, Unit)
             contentType(ContentType.Application.Json)
             setBody(request)
         }

@@ -6,7 +6,6 @@ import com.pvlbndrnk.chat.data.remote.ChatSocketServiceImpl
 import com.pvlbndrnk.chat.session.FakeSessionManager
 import com.pvlbndrnk.chat.session.SessionManager
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.config
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -40,9 +39,10 @@ class BearerAuthConfigurerTest {
     ): HttpClient = createHttpClient(
         NetworkConfig(
             baseUrl = baseUrl,
-            engine = MockEngine.config { addHandler(handler) },
+            engineFactory = MockEngine,
             loggingConfig = NetworkConfig.LoggingConfig.create(Logger.EMPTY, isDebug = false),
         ),
+        MockEngine(handler),
         listOf(BearerAuthConfigurer(baseUrl, session)),
     )
 

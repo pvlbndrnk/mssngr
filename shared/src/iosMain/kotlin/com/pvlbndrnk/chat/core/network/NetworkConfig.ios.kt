@@ -7,7 +7,7 @@ import io.ktor.http.Url
 
 fun networkConfig(baseUrl: String, isDebug: Boolean) = NetworkConfig(
     baseUrl = Url(baseUrl),
-    engine = Darwin,
+    engineFactory = Darwin,
     loggingConfig = NetworkConfig.LoggingConfig.create(
         logger = Logger.SIMPLE,
         isDebug = isDebug,

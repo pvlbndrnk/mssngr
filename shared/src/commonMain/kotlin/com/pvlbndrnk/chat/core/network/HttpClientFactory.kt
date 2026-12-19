@@ -2,6 +2,7 @@ package com.pvlbndrnk.chat.core.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.Logging
@@ -13,9 +14,10 @@ import kotlinx.serialization.json.Json
 
 fun createHttpClient(
     config: NetworkConfig,
+    engine: HttpClientEngine,
     configurers: List<HttpClientConfigurer> = emptyList(),
 ): HttpClient =
-    HttpClient(config.engine) {
+    HttpClient(engine) {
         defaultRequest { url { takeFrom(config.baseUrl) } }
         installLogging(config.loggingConfig)
         installWebSockets()

@@ -5,11 +5,17 @@ import com.pvlbndrnk.chat.auth.data.remote.AuthApi
 import com.pvlbndrnk.chat.auth.data.remote.AuthApiImpl
 import com.pvlbndrnk.chat.auth.domain.AuthRepository
 import com.pvlbndrnk.chat.auth.presentation.AuthViewModel
+import com.pvlbndrnk.chat.core.network.createHttpClient
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
+
+private val AuthHttpClient = named("authHttpClient")
 
 val authModule = module {
-    single<AuthApi> { AuthApiImpl(get()) }
+    single(AuthHttpClient) { createHttpClient(config = get(), engine = get()) } onClose { it?.close() }
+    single<AuthApi> { AuthApiImpl(get(AuthHttpClient)) }
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
 
     viewModel { AuthViewModel(get()) }

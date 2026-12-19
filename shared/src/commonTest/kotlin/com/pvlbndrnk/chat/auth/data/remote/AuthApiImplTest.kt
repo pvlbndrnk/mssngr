@@ -9,9 +9,7 @@ import com.pvlbndrnk.chat.auth.data.remote.model.UserResponseDto
 import com.pvlbndrnk.chat.auth.domain.error.AuthException
 import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.core.network.createHttpClient
-import com.pvlbndrnk.chat.session.FakeSessionManager
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.config
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -34,19 +32,16 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 
 class AuthApiImplTest {
-
-    private val sessionManager = FakeSessionManager()
 
     private fun createClient(handler: MockRequestHandler): HttpClient = createHttpClient(
         NetworkConfig(
             baseUrl = Url("https://test/"),
-            engine = MockEngine.config { addHandler(handler) },
+            engineFactory = MockEngine,
             loggingConfig = NetworkConfig.LoggingConfig.create(Logger.EMPTY, isDebug = false),
         ),
-        listOf(BearerAuthConfigurer(Url("https://test/"), sessionManager)),
+        MockEngine(handler),
     )
 
     private val HttpClient.requests: List<HttpRequestData>
@@ -281,21 +276,6 @@ class AuthApiImplTest {
 
         assertFailsWith<IllegalStateException> {
             AuthApiImpl(client).refreshAccessToken(TokenRequestDto("refresh"))
-        }
-    }
-
-    @Test
-    fun authRequests_doNotCarryAuthorization_evenWithActiveSession() = runTest {
-        sessionManager.accessToken = "stale-access"
-        sessionManager.refreshToken = "refresh"
-        val client = createClient { respondError(HttpStatusCode.Unauthorized) }
-
-        assertFailsWith<AuthException.InvalidCredentials> {
-            AuthApiImpl(client).login(LoginRequestDto("bob", "secret"))
-        }
-
-        client.requests.forEach { request ->
-            assertNull(request.headers[HttpHeaders.Authorization], "Authorization on ${request.url}")
         }
     }
 

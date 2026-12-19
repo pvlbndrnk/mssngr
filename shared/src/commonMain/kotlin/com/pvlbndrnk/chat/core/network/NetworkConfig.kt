@@ -7,7 +7,7 @@ import io.ktor.http.Url
 
 data class NetworkConfig(
     val baseUrl: Url,
-    val engine: HttpClientEngineFactory<*>,
+    val engineFactory: HttpClientEngineFactory<*>,
     val loggingConfig: LoggingConfig,
 ) {
     class LoggingConfig private constructor(
