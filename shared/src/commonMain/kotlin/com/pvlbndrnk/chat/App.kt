@@ -15,11 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pvlbndrnk.chat.auth.domain.AuthState
 import com.pvlbndrnk.chat.auth.presentation.AuthScreen
 import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.di.appModule
 import com.pvlbndrnk.chat.presentation.chat.ChatScreen
-import com.pvlbndrnk.chat.session.SessionState
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -40,22 +40,22 @@ fun App(
     ) {
         MaterialTheme {
             val appViewModel: AppViewModel = koinViewModel()
-            val sessionState by appViewModel.sessionState.collectAsStateWithLifecycle()
-            SessionContent(sessionState, appViewModel::retryRestore)
+            val authState by appViewModel.authState.collectAsStateWithLifecycle()
+            AuthContent(authState, appViewModel::retryRestore)
         }
     }
 }
 
 @Composable
-private fun SessionContent(
-    state: SessionState,
+private fun AuthContent(
+    state: AuthState,
     onRetry: () -> Unit,
 ) {
     when(state) {
-        SessionState.Restoring -> RestoringScreen()
-        SessionState.RestoreFailed -> RestoringFailedScreen(onRetry)
-        SessionState.Unauthenticated -> AuthScreen()
-        is SessionState.Authenticated -> ChatScreen(username = state.user.username)
+        AuthState.Restoring -> RestoringScreen()
+        AuthState.RestoreFailed -> RestoringFailedScreen(onRetry)
+        AuthState.LoggedOut -> AuthScreen()
+        is AuthState.LoggedIn -> ChatScreen(username = state.user.username)
     }
 }
 

@@ -10,14 +10,12 @@ import com.pvlbndrnk.chat.data.remote.ChatSocketServiceImpl
 import com.pvlbndrnk.chat.data.remote.MessageService
 import com.pvlbndrnk.chat.data.remote.MessageServiceImpl
 import com.pvlbndrnk.chat.presentation.chat.ChatViewModel
-import com.pvlbndrnk.chat.session.di.sessionModule
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun appModule(networkConfig: NetworkConfig) = module {
 
     includes(authModule)
-    includes(sessionModule)
     includes(
         networkModule(networkConfig) {
             listOf(BearerAuthConfigurer(networkConfig.baseUrl, get()))
@@ -32,6 +30,6 @@ fun appModule(networkConfig: NetworkConfig) = module {
         ChatSocketServiceImpl(get(), networkConfig.baseUrl)
     }
 
-    viewModel { AppViewModel(get(), get()) }
+    viewModel { AppViewModel(get()) }
     viewModel { ChatViewModel(get(), get()) }
 }

@@ -1,18 +1,31 @@
 package com.pvlbndrnk.chat.auth.data
 
+import com.pvlbndrnk.chat.auth.data.local.TokenStorage
 import com.pvlbndrnk.chat.auth.data.remote.AuthApi
 import com.pvlbndrnk.chat.auth.data.remote.model.LoginRequestDto
 import com.pvlbndrnk.chat.auth.data.remote.model.TokenRequestDto
 import com.pvlbndrnk.chat.auth.data.remote.model.UserRequestDto
 import com.pvlbndrnk.chat.auth.domain.AuthRepository
+import com.pvlbndrnk.chat.auth.domain.AuthState
 import com.pvlbndrnk.chat.auth.domain.error.AuthException
-import com.pvlbndrnk.chat.session.SessionManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 class AuthRepositoryImpl(
     private val authApi: AuthApi,
-    private val sessionManager: SessionManager,
-): AuthRepository {
+    private val tokenStorage: TokenStorage,
+) : AuthRepository, TokenProvider {
+
+    @Volatile
+    override var accessToken: String? = null
+        private set
+
+    private val _authState = MutableStateFlow<AuthState>(AuthState.Restoring)
+    override val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
     override suspend fun register(username: String, password: String) {
         val request = UserRequestDto(username, password)
         authApi.register(request)
@@ -21,35 +34,43 @@ class AuthRepositoryImpl(
     override suspend fun login(username: String, password: String) {
         val request = LoginRequestDto(username, password)
         val response = authApi.login(request)
-        sessionManager.startSession(
-            user = response.user.toUser(),
-            accessToken = response.accessToken,
-            refreshToken = response.refreshToken
-        )
+        tokenStorage.write(response.refreshToken)
+        accessToken = response.accessToken
+        _authState.value = AuthState.LoggedIn(response.user.toUser())
     }
 
-    override suspend fun refreshAccessToken() {
+    override suspend fun restore() {
+        accessToken = null
+        _authState.value = AuthState.Restoring
         try {
-            val refreshToken = sessionManager.readRefreshToken()
-            if (refreshToken == null) {
-                sessionManager.markUnauthenticated()
-                return
-            }
-            try {
-                val response = authApi.refreshAccessToken(
-                    TokenRequestDto(refreshToken)
-                )
-                sessionManager.setAccessToken(
-                    user = response.user.toUser(),
-                    accessToken = response.token,
-                )
-            } catch (_: AuthException.InvalidToken) {
-                sessionManager.clearSession()
-            }
+            refresh()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            sessionManager.markRestoreFailed()
+            _authState.value = AuthState.RestoreFailed
         }
+    }
+
+    override suspend fun refresh(): String? {
+        val refreshToken = tokenStorage.read()
+        if (refreshToken == null) {
+            markLoggedOut()
+            return null
+        }
+        return try {
+            val response = authApi.refreshAccessToken(TokenRequestDto(refreshToken))
+            accessToken = response.token
+            _authState.value = AuthState.LoggedIn(response.user.toUser())
+            response.token
+        } catch (_: AuthException.InvalidToken) {
+            tokenStorage.clear()
+            markLoggedOut()
+            null
+        }
+    }
+
+    private fun markLoggedOut() {
+        accessToken = null
+        _authState.value = AuthState.LoggedOut
     }
 }

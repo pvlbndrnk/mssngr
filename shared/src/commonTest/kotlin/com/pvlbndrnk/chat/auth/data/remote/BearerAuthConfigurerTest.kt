@@ -1,37 +1,49 @@
 package com.pvlbndrnk.chat.auth.data.remote
 
+import com.pvlbndrnk.chat.auth.data.TokenProvider
 import com.pvlbndrnk.chat.core.network.NetworkConfig
 import com.pvlbndrnk.chat.core.network.createHttpClient
 import com.pvlbndrnk.chat.data.remote.ChatSocketServiceImpl
-import com.pvlbndrnk.chat.session.FakeSessionManager
-import com.pvlbndrnk.chat.session.SessionManager
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
-import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.plugins.logging.EMPTY
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
-import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class BearerAuthConfigurerTest {
 
-    private val sessionManager = FakeSessionManager(accessToken = "access", refreshToken = "refresh")
+    private class FakeTokenProvider(
+        accessToken: String?,
+        private val onRefresh: () -> String? = { null },
+    ) : TokenProvider {
+        override var accessToken: String? = accessToken
+            private set
+        var refreshCalls = 0
+            private set
+
+        override suspend fun refresh(): String? {
+            refreshCalls++
+            accessToken = onRefresh()
+            return accessToken
+        }
+    }
 
     private fun createClient(
         baseUrl: Url = BASE_URL,
-        session: SessionManager = sessionManager,
+        tokenProvider: TokenProvider = FakeTokenProvider("access"),
         handler: MockRequestHandler = { request ->
             if (request.headers[HttpHeaders.Authorization] != null) respondOk()
             else respondError(HttpStatusCode.Unauthorized)
@@ -43,7 +55,7 @@ class BearerAuthConfigurerTest {
             loggingConfig = NetworkConfig.LoggingConfig.create(Logger.EMPTY, isDebug = false),
         ),
         MockEngine(handler),
-        listOf(BearerAuthConfigurer(baseUrl, session)),
+        listOf(BearerAuthConfigurer(baseUrl, tokenProvider)),
     )
 
     private val HttpClient.requests: List<HttpRequestData>
@@ -66,34 +78,6 @@ class BearerAuthConfigurerTest {
         client.get("https://test/chats")
 
         assertEquals("Bearer access", client.requests.single().headers[HttpHeaders.Authorization])
-    }
-
-    @Test
-    fun ownServer_expiredAccessToken_refreshesAndRetries() = runTest {
-        val client = createClient { request ->
-            when {
-                request.url.encodedPath == "/auth/refresh" ->
-                    respond(
-                        TOKEN_JSON,
-                        HttpStatusCode.Created,
-                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                    )
-                request.headers[HttpHeaders.Authorization] == "Bearer new-access" -> respondOk()
-                else -> respondError(HttpStatusCode.Unauthorized)
-            }
-        }
-
-        val response = client.get("users/me")
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(
-            listOf(
-                "/users/me" to "Bearer access",
-                "/auth/refresh" to null,
-                "/users/me" to "Bearer new-access",
-            ),
-            client.requests.map { it.url.encodedPath to it.headers[HttpHeaders.Authorization] },
-        )
     }
 
     @Test
@@ -146,17 +130,54 @@ class BearerAuthConfigurerTest {
     }
 
     @Test
-    fun noSession_doesNotCarryAuthorization() = runTest {
-        val client = createClient(session = FakeSessionManager()) { respondOk() }
+    fun noAccessToken_doesNotCarryAuthorization() = runTest {
+        val client = createClient(tokenProvider = FakeTokenProvider(accessToken = null)) { respondOk() }
 
         client.get("users/me")
 
         assertNull(client.requests.single().headers[HttpHeaders.Authorization])
     }
 
+    @Test
+    fun expiredToken_refreshesOnce_retriesWithNewToken() = runTest {
+        val tokenProvider = FakeTokenProvider("access", onRefresh = { "new-access" })
+        val client = createClient(tokenProvider = tokenProvider) { request ->
+            if (request.headers[HttpHeaders.Authorization] == "Bearer new-access") respondOk()
+            else respondError(HttpStatusCode.Unauthorized)
+        }
+
+        val response = client.get("users/me")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(1, tokenProvider.refreshCalls)
+        assertEquals(
+            listOf("/users/me" to "Bearer access", "/users/me" to "Bearer new-access"),
+            client.requests.map { it.url.encodedPath to it.headers[HttpHeaders.Authorization] },
+        )
+    }
+
+    @Test
+    fun refreshReturnsNull_callerGets401() = runTest {
+        val tokenProvider = FakeTokenProvider("access", onRefresh = { null })
+        val client = createClient(tokenProvider = tokenProvider) { respondError(HttpStatusCode.Unauthorized) }
+
+        val response = client.get("users/me")
+
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+        assertEquals(1, tokenProvider.refreshCalls)
+        assertEquals(1, client.requests.size, "requests sent")
+    }
+
+    @Test
+    fun refreshThrows_exceptionReachesCaller() = runTest {
+        val tokenProvider = FakeTokenProvider("access", onRefresh = { throw IOException("connection reset") })
+        val client = createClient(tokenProvider = tokenProvider) { respondError(HttpStatusCode.Unauthorized) }
+
+        assertFailsWith<IOException> { client.get("users/me") }
+    }
+
     private companion object {
         val BASE_URL = Url("https://test/")
         val DEV_BASE_URL = Url("http://10.0.2.2:8080/")
-        const val TOKEN_JSON = """{"user":{"id":"42","username":"alice"},"token":"new-access","expiresIn":900}"""
     }
 }
