@@ -12,17 +12,22 @@ class FakeAuthApi : AuthApi {
 
     private val user = UserResponseDto(id = "42", username = "alice")
 
-    var onRefresh: () -> TokenResponseDto = { TokenResponseDto(user, token = "access2", expiresIn = 900) }
     val refreshRequests = mutableListOf<TokenRequestDto>()
 
-    override suspend fun register(request: UserRequestDto): UserResponseDto = user
-
-    override suspend fun login(request: LoginRequestDto): LoginResponseDto = LoginResponseDto(
+    var loginResponse = LoginResponseDto(
         user = user,
         accessToken = "access",
         refreshToken = "refresh",
         accessTokenExpiresInSeconds = 900,
     )
+
+    var onRefresh: suspend () -> TokenResponseDto = {
+        TokenResponseDto(user, token = "access2", expiresIn = 900)
+    }
+
+    override suspend fun register(request: UserRequestDto): UserResponseDto = user
+
+    override suspend fun login(request: LoginRequestDto): LoginResponseDto = loginResponse
 
     override suspend fun refreshAccessToken(request: TokenRequestDto): TokenResponseDto {
         refreshRequests += request

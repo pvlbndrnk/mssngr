@@ -52,26 +52,31 @@ class AuthRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _authState.value = AuthState.RestoreFailed
+            _authState.compareAndSet(AuthState.Restoring, AuthState.RestoreFailed)
         }
     }
 
     override suspend fun refresh(): String? {
+        val previousAccessToken = accessToken
         val refreshToken = tokenStorage.read()
         if (refreshToken == null) {
             markLoggedOut()
             return null
         }
-        return try {
-            val response = authApi.refreshAccessToken(TokenRequestDto(refreshToken))
-            accessToken = response.token
-            _authState.value = AuthState.LoggedIn(response.user.toUser())
-            response.token
+        val response = try {
+            authApi.refreshAccessToken(TokenRequestDto(refreshToken))
         } catch (_: AuthException.InvalidToken) {
-            tokenStorage.clear()
-            markLoggedOut()
             null
         }
+        if (accessToken != previousAccessToken) return null
+        if (response == null) {
+            tokenStorage.clear()
+            markLoggedOut()
+            return null
+        }
+        accessToken = response.token
+        _authState.value = AuthState.LoggedIn(response.user.toUser())
+        return response.token
     }
 
     private fun markLoggedOut() {

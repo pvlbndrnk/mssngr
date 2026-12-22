@@ -1,9 +1,17 @@
 package com.pvlbndrnk.chat.auth.data
 
+import com.pvlbndrnk.chat.auth.data.remote.model.LoginResponseDto
 import com.pvlbndrnk.chat.auth.data.remote.model.TokenRequestDto
+import com.pvlbndrnk.chat.auth.data.remote.model.UserResponseDto
 import com.pvlbndrnk.chat.auth.domain.AuthState
 import com.pvlbndrnk.chat.auth.domain.error.AuthException
 import com.pvlbndrnk.chat.core.user.model.User
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -12,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthRepositoryImplTest {
 
     private val authApi = FakeAuthApi()
@@ -174,12 +183,96 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun logoutDuringRefresh_staysLoggedOut() = runTest {
+        val finishRefresh = startRefreshAsAlice()
+
+        repository.logout()
+        finishRefresh.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(AuthState.LoggedOut, repository.authState.value)
+        assertNull(repository.accessToken)
+        assertNull(tokenStorage.token)
+    }
+
+    @Test
+    fun otherUserLoginDuringRefresh_refreshSucceeds_newSessionKept() = runTest {
+        val finishRefresh = startRefreshAsAlice()
+
+        loginAsBob()
+        finishRefresh.complete(Unit)
+        advanceUntilIdle()
+
+        assertBobSession()
+    }
+
+    @Test
+    fun otherUserLoginDuringRefresh_refreshRejected_newSessionKept() = runTest {
+        val finishRefresh = startRefreshAsAlice()
+
+        loginAsBob()
+        finishRefresh.completeExceptionally(AuthException.InvalidToken())
+        advanceUntilIdle()
+
+        assertBobSession()
+    }
+
+    @Test
+    fun otherUserLoginDuringRestore_restoreFails_newSessionKept() = runTest {
+        val finishRefresh = CompletableDeferred<Unit>()
+        authApi.onRefresh = {
+            finishRefresh.await()
+            throw IOException("connection reset")
+        }
+        launch { repository.restore() }
+        runCurrent()
+
+        loginAsBob()
+        finishRefresh.complete(Unit)
+        advanceUntilIdle()
+
+        assertBobSession()
+    }
+
+    @Test
     fun ordinaryAccess_doesNotReadStorage() = runTest {
         repository.login("alice", "secret")
 
         assertEquals("access", repository.accessToken)
 
         assertEquals(0, tokenStorage.readCalls)
+    }
+
+    private suspend fun TestScope.startRefreshAsAlice(): CompletableDeferred<Unit> {
+        repository.login("alice", "secret")
+        val finishRefresh = CompletableDeferred<Unit>()
+        val refreshResponse = authApi.onRefresh
+        authApi.onRefresh = {
+            finishRefresh.await()
+            refreshResponse()
+        }
+        launch { assertNull(repository.refresh()) }
+        runCurrent()
+        assertEquals(1, authApi.refreshRequests.size)
+        return finishRefresh
+    }
+
+    private suspend fun loginAsBob() {
+        authApi.loginResponse = LoginResponseDto(
+            user = UserResponseDto(id = "7", username = "bob"),
+            accessToken = "bob-access",
+            refreshToken = "bob-refresh",
+            accessTokenExpiresInSeconds = 900,
+        )
+        repository.login("bob", "secret")
+    }
+
+    private fun assertBobSession() {
+        val expected = Triple(AuthState.LoggedIn(User("7", "bob")), "bob-access", "bob-refresh")
+        assertEquals<Any>(
+            expected,
+            Triple(repository.authState.value, repository.accessToken, tokenStorage.token),
+        )
     }
 
     private companion object {
