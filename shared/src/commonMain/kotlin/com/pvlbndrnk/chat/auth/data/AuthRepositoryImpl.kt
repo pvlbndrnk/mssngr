@@ -39,6 +39,11 @@ class AuthRepositoryImpl(
         _authState.value = AuthState.LoggedIn(response.user.toUser())
     }
 
+    override suspend fun logout() {
+        tokenStorage.clear()
+        markLoggedOut()
+    }
+
     override suspend fun restore() {
         accessToken = null
         _authState.value = AuthState.Restoring

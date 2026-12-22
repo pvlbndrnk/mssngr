@@ -31,5 +31,5 @@ fun appModule(networkConfig: NetworkConfig) = module {
     }
 
     viewModel { AppViewModel(get()) }
-    viewModel { ChatViewModel(get(), get()) }
+    viewModel { ChatViewModel(get(), get(), get()) }
 }

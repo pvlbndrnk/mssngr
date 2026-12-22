@@ -117,6 +117,29 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun logout_clearsStorageAndAccessToken_loggedOut() = runTest {
+        repository.login("alice", "secret")
+
+        repository.logout()
+
+        assertNull(tokenStorage.token)
+        assertNull(repository.accessToken)
+        assertEquals(AuthState.LoggedOut, repository.authState.value)
+    }
+
+    @Test
+    fun logout_storageFailure_rethrows_sessionKept() = runTest {
+        repository.login("alice", "secret")
+        tokenStorage.onClear = { throw IOException("disk error") }
+
+        assertFailsWith<IOException> { repository.logout() }
+
+        assertEquals(AuthState.LoggedIn(USER), repository.authState.value)
+        assertEquals("access", repository.accessToken)
+        assertEquals("refresh", tokenStorage.token)
+    }
+
+    @Test
     fun refresh_success_returnsAndStoresNewAccessToken() = runTest {
         repository.login("alice", "secret")
 

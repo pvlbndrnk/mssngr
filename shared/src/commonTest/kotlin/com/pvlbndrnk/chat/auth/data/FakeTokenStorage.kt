@@ -4,6 +4,7 @@ import com.pvlbndrnk.chat.auth.data.local.TokenStorage
 
 class FakeTokenStorage(var token: String? = null) : TokenStorage {
 
+    var onClear: () -> Unit = {}
     var readCalls = 0
         private set
 
@@ -17,6 +18,7 @@ class FakeTokenStorage(var token: String? = null) : TokenStorage {
     }
 
     override suspend fun clear() {
+        onClear()
         token = null
     }
 }

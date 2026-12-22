@@ -4,6 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pvlbndrnk.chat.auth.domain.AuthRepository
 import com.pvlbndrnk.chat.data.remote.ChatSocketService
 import com.pvlbndrnk.chat.data.remote.MessageService
 import com.pvlbndrnk.chat.util.Resource
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 class ChatViewModel(
     private val messageService: MessageService,
     private val chatSocketService: ChatSocketService,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val _messageText = mutableStateOf("")
@@ -50,6 +52,22 @@ class ChatViewModel(
 
     fun disconnect() {
         viewModelScope.launch {
+            chatSocketService.closeSession()
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            try {
+                authRepository.logout()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _chatState.value = chatState.value.copy(
+                    errorMessage = "Couldn't log out. Try again.",
+                )
+                return@launch
+            }
             chatSocketService.closeSession()
         }
     }

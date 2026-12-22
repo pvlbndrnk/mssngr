@@ -123,6 +123,23 @@ class AuthIntegrationTest {
     }
 
     @Test
+    fun requestAfterLogout_carriesNoAuthorization() = runTest {
+        val setup = Setup { request ->
+            if (request.url.encodedPath == "/auth/login") respondLogin() else respondOk()
+        }
+        setup.repository.login("alice", "secret")
+        setup.client.get("messages")
+
+        setup.repository.logout()
+        setup.client.get("messages")
+
+        assertEquals(
+            listOf("Bearer access", null),
+            setup.requestsTo("/messages").map { it.authorization },
+        )
+    }
+
+    @Test
     fun authEndpoints_carryNoAuthorization() = runTest {
         val setup = Setup { request ->
             when (request.url.encodedPath) {
