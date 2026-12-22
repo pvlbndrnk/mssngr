@@ -68,14 +68,54 @@ class ChatViewModelTest {
         assertEquals(emptyList(), authStatesOnSocketClose)
     }
 
+    @Test
+    fun logout_success_clearsMessageInput() = runTest {
+        authRepository.login("alice", "secret")
+        viewModel.onMessageChange("draft")
+
+        viewModel.logout()
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.messageText.value)
+    }
+
+    @Test
+    fun sendMessage_success_clearsMessageInput() = runTest {
+        viewModel.onMessageChange("hello")
+
+        viewModel.sendMessage()
+        advanceUntilIdle()
+
+        assertEquals(listOf("hello"), chatSocketService.sentMessages)
+        assertEquals("", viewModel.messageText.value)
+    }
+
+    @Test
+    fun sendMessage_failure_keepsMessageInput() = runTest {
+        chatSocketService.isConnected = false
+        viewModel.onMessageChange("hello")
+
+        viewModel.sendMessage()
+        advanceUntilIdle()
+
+        assertEquals(listOf("hello"), chatSocketService.sentMessages)
+        assertEquals("hello", viewModel.messageText.value)
+    }
+
     private class FakeMessageService : MessageService {
         override suspend fun getAllMessages(): List<Message> = emptyList()
     }
 
     private class FakeChatSocketService(private val onClose: () -> Unit) : ChatSocketService {
+        var isConnected = true
+        val sentMessages = mutableListOf<String>()
+
         override suspend fun initSession(): Resource<Unit> = Resource.Success(Unit)
         override suspend fun closeSession() = onClose()
         override fun observeMessages(): Flow<Message> = emptyFlow()
-        override suspend fun sendMessage(message: String) = Unit
+        override suspend fun sendMessage(message: String): Boolean {
+            sentMessages += message
+            return isConnected
+        }
     }
 }

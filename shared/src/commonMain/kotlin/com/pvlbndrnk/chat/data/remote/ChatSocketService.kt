@@ -10,6 +10,6 @@ interface ChatSocketService {
     suspend fun closeSession()
 
     fun observeMessages(): Flow<Message>
-    suspend fun sendMessage(message: String)
+    suspend fun sendMessage(message: String): Boolean
 
 }

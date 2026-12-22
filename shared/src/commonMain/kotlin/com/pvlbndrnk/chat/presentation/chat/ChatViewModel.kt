@@ -68,14 +68,18 @@ class ChatViewModel(
                 )
                 return@launch
             }
+            _messageText.value = ""
             chatSocketService.closeSession()
         }
     }
 
     fun sendMessage() {
+        val text = messageText.value
+        if (text.isBlank()) return
         viewModelScope.launch {
-            if (messageText.value.isNotBlank()) {
-                chatSocketService.sendMessage(messageText.value)
+            val isSent = chatSocketService.sendMessage(text)
+            if (isSent && messageText.value == text) {
+                _messageText.value = ""
             }
         }
     }

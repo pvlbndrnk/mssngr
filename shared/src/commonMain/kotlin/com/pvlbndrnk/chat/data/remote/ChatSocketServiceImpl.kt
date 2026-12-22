@@ -64,11 +64,14 @@ class ChatSocketServiceImpl(
         flow {}
     }
 
-    override suspend fun sendMessage(message: String) {
-        try {
-            socket?.send(Frame.Text(message))
+    override suspend fun sendMessage(message: String): Boolean {
+        val session = socket ?: return false
+        return try {
+            session.send(Frame.Text(message))
+            true
         } catch (e: Exception) {
             e.printStackTrace()
+            false
         }
     }
 }

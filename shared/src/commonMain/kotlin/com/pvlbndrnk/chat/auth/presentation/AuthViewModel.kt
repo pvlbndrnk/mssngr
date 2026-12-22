@@ -70,6 +70,7 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 authRepository.login(username, password)
+                _uiState.value = AuthUiState()
             } catch (_: AuthException.InvalidCredentials) {
                 _uiState.value = _uiState.value.copy(
                     submitError = "Invalid username or password",
